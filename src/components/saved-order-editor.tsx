@@ -1,20 +1,23 @@
-import { Alert, Button, Group, Loader, Stack, Text } from "@mantine/core";
+import { Alert, Button, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
 import { errorMessage } from "@/atproto/account";
 import type { Account } from "@/atproto/account";
 import { fromOrderRecord, toOrderRecord } from "@/atproto/order-record";
+import { draftRecordUri, organizerDraft, resolveInvitee } from "@/atproto/shared-draft";
 import { Toolbar } from "@/components/header/toolbar";
 import { MainStoreProvider } from "@/providers/main-store-provider";
 import { defaultInitialState } from "@/stores/main-store";
 import type { MainStoreState } from "@/stores/main-store";
 import { useMainStoreInstance } from "@/stores/main-store-hooks";
+import { copyUrl } from "@/utilities/sharing";
 import { OrderForm } from "@/views/order-form";
 
 interface OrderActionsProps {
 	account: Account;
 	orderKey?: string;
 	createdAt?: string;
+	initiallyShared?: boolean;
 	onSaved: (rkey: string) => void;
 	onDeleted: () => void;
 }
@@ -23,6 +26,7 @@ export const OrderSaveActions = ({
 	account,
 	orderKey,
 	createdAt,
+	initiallyShared = false,
 	onSaved,
 	onDeleted
 }: OrderActionsProps): React.JSX.Element => {
@@ -32,6 +36,8 @@ export const OrderSaveActions = ({
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [shared, setShared] = useState(initiallyShared);
+	const [handle, setHandle] = useState("");
 
 	const run = async (action: () => Promise<void>) => {
 		if (runningRef.current) {
@@ -58,6 +64,13 @@ export const OrderSaveActions = ({
 		run(async () => {
 			const order = toOrderRecord(store.getState(), createdAt);
 
+			if (shared && orderKey) {
+				await organizerDraft(account, orderKey).order.put(orderKey, order);
+				setNotice("Shared draft updated.");
+
+				return;
+			}
+
 			const { rkey } = orderKey
 				? await account.personal.order.put(orderKey, order)
 				: await account.personal.order.create(order);
@@ -66,12 +79,65 @@ export const OrderSaveActions = ({
 			onSaved(rkey);
 		});
 
+	const changeAccess = (grant: boolean) =>
+		run(async () => {
+			if (!orderKey) {
+				return;
+			}
+
+			const did = await resolveInvitee(handle);
+
+			if (did === account.did) {
+				throw new Error("You already have access as the organizer.");
+			}
+
+			const draft = organizerDraft(account, orderKey);
+
+			if (grant) {
+				if (!shared) {
+					await draft.manage.ensure({ policy: { type: "member" } });
+
+					const order = toOrderRecord(store.getState(), createdAt);
+
+					await draft.order.put(orderKey, order);
+					await account.personal.order.put(orderKey, { ...order, shared: true });
+					setShared(true);
+					onSaved(orderKey);
+				}
+
+				await draft.manage.members.add(did, { read: true, write: false });
+				setNotice("Access granted. Send the invite link to your guest.");
+			} else {
+				await draft.manage.members.remove(did);
+				setNotice("Access removed. Existing access may take a few minutes to expire.");
+			}
+
+			setHandle("");
+		});
+
+	const copyDraftLink = () => {
+		if (orderKey) {
+			const url = new URL("/", globalThis.location.origin);
+
+			url.searchParams.set("draft", draftRecordUri(account.did, orderKey));
+			void copyUrl(url.href);
+		}
+	};
+
 	const remove = async () => {
 		if (!orderKey) {
 			return;
 		}
 
 		await run(async () => {
+			if (shared) {
+				const draft = organizerDraft(account, orderKey);
+
+				if (await draft.manage.exists()) {
+					await draft.manage.delete();
+				}
+			}
+
 			await account.personal.order.delete(orderKey);
 			onDeleted();
 		});
@@ -93,6 +159,35 @@ export const OrderSaveActions = ({
 					</Button>
 				)}
 			</Group>
+			{orderKey && (
+				<Group align="end" gap="xs">
+					<TextInput
+						label="Invite by AT Protocol handle"
+						value={handle}
+						disabled={busy}
+						onChange={(event) => setHandle(event.currentTarget.value)}
+					/>
+					<Button
+						variant="light"
+						disabled={busy || !handle.trim()}
+						onClick={() => changeAccess(true)}>
+						Grant access
+					</Button>
+					{shared && (
+						<>
+							<Button variant="light" disabled={busy} onClick={copyDraftLink}>
+								Copy invite link
+							</Button>
+							<Button
+								variant="subtle"
+								disabled={busy || !handle.trim()}
+								onClick={() => changeAccess(false)}>
+								Remove access
+							</Button>
+						</>
+					)}
+				</Group>
+			)}
 			{confirmDelete && (
 				<Group>
 					<Text size="sm">Delete this saved order?</Text>
@@ -128,7 +223,12 @@ export const SavedOrderEditor = ({
 	onSaved,
 	onDeleted
 }: OrderEditorProps): React.JSX.Element => {
-	const [order, setOrder] = useState<{ initialState: MainStoreState; createdAt?: string }>();
+	const [order, setOrder] = useState<{
+		initialState: MainStoreState;
+		createdAt?: string;
+		shared?: boolean;
+	}>();
+
 	const [error, setError] = useState("");
 
 	useEffect(() => {
@@ -155,10 +255,15 @@ export const SavedOrderEditor = ({
 
 				const saved = await account.personal.order.get(orderKey);
 
-				if (active && saved) {
+				const record = saved?.value.shared
+					? await organizerDraft(account, orderKey).order.get(orderKey)
+					: saved;
+
+				if (active && record) {
 					setOrder({
-						initialState: fromOrderRecord(saved.value),
-						createdAt: saved.value.createdAt
+						initialState: fromOrderRecord(record.value),
+						createdAt: record.value.createdAt,
+						shared: saved?.value.shared
 					});
 				} else if (active) {
 					setError("This saved order could not be found.");
@@ -195,6 +300,7 @@ export const SavedOrderEditor = ({
 			<OrderSaveActions
 				account={account}
 				createdAt={order.createdAt}
+				initiallyShared={order.shared}
 				orderKey={orderKey === "new" ? undefined : orderKey}
 				onSaved={onSaved}
 				onDeleted={onDeleted}

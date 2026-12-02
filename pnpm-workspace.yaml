@@ -11,6 +11,8 @@ minimumReleaseAgeExclude:
   - "@haltcase/style@9.0.0"
 
 overrides:
+  # Airspace 0.2 builds schemas with lex-schema 0.3; lex-client 0.7.2 uses 0.4.
+  "airspace>@atproto/lex-client": "0.7.1"
   vite@*: "catalog:"
 
 peerDependencyRules:

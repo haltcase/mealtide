@@ -13,7 +13,7 @@ export const Header: React.FC<NavProps> = ({ showToolbar = true }) => (
 			<Link
 				className="text-primary -mt-1 flex flex-row items-center gap-2 text-2xl font-light select-none sm:text-4xl sm:font-extralight"
 				to="/"
-				search={{ save: undefined, order: undefined }}>
+				search={{ save: undefined, order: undefined, draft: undefined }}>
 				<div>
 					<Emoji text="🍔" label="burger" />
 				</div>

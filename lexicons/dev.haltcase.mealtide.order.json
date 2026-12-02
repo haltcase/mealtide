@@ -49,6 +49,9 @@
 					"updatedAt": {
 						"type": "string",
 						"format": "datetime"
+					},
+					"shared": {
+						"type": "boolean"
 					}
 				}
 			}

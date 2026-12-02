@@ -22,15 +22,22 @@ export const lexicons = defineLexicons("dev.haltcase.mealtide", {
 		),
 		venmoUsername: field.text().optional(),
 		createdAt: field.datetime(),
-		updatedAt: field.datetime()
+		updatedAt: field.datetime(),
+		shared: field.boolean().optional()
 	},
 	settings: {
 		key: "self",
 		defaultVenmoUsername: field.text().optional()
 	},
-	personal: space(["order", "settings"], { title: "Mealtide saved orders and settings" })
+	personal: space(["order", "settings"], { title: "Mealtide saved orders and settings" }),
+	sharedDraft: space(["order"], { key: "tid", title: "Mealtide shared drafts" })
 });
 
 export const collections = defineCollections(lexicons);
 export const personal = defineSpace(lexicons.personal, { collections });
-export const scopes = scopesFor({ spaces: { personal } });
+
+export const scopes = [
+	...scopesFor({ spaces: { personal } }),
+	`space:${lexicons.sharedDraft.nsid}?manage=create&manage=update&manage=delete`,
+	`space:${lexicons.sharedDraft.nsid}?authority=*&action=read`
+];

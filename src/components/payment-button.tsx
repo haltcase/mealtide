@@ -13,14 +13,16 @@ interface PaymentButtonProps {
 export const PaymentButton: React.FC<PaymentButtonProps> = ({ item }) => {
 	const state = useMainStore((store) => store);
 
-	if (!state.venmoUsername) {
+	const paymentUrl = getPaymentUrl(state, item);
+
+	if (!paymentUrl) {
 		return null;
 	}
 
 	return (
 		<Button
 			component="a"
-			href={getPaymentUrl(state, item)}
+			href={paymentUrl}
 			target="_blank"
 			rel="noreferrer"
 			size="sm"

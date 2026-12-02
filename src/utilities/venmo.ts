@@ -8,11 +8,13 @@ const baseUrl = "https://venmo.com";
 export const getPaymentUrl = (state: MainStoreState, item: FrontendLineItem): string => {
 	const { orderTitle, venmoUsername } = state;
 
-	if (!venmoUsername) {
+	const username = venmoUsername?.trim().replace(/^@/, "");
+
+	if (!username || !/^[a-zA-Z0-9_-]+$/.test(username)) {
 		return "";
 	}
 
-	const url = new URL(venmoUsername, baseUrl);
+	const url = new URL(`/${username}`, baseUrl);
 
 	const { subtotal, tax, chargeSplit, total } = getPriceDetails(state, item);
 
