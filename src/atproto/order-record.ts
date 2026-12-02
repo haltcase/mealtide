@@ -12,7 +12,9 @@ export type SavedOrder = Omit<Plain<Infer<typeof lexicons.order>>, "$type">;
 export const normalizeVenmoUsername = (value?: string): string | undefined => {
 	const username = value?.trim().replace(/^@/, "");
 
-	if (!username) {return undefined;}
+	if (!username) {
+		return undefined;
+	}
 
 	if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
 		throw new Error("Enter a Venmo username using letters, numbers, hyphens or underscores.");
@@ -25,7 +27,9 @@ const toCents = (amount: DomNumber): number => {
 	const value = parseDomFloat(amount);
 	const cents = Math.sign(value) * Math.round(Math.abs(value) * 100 + 1e-8);
 
-	if (!Number.isSafeInteger(cents)) {throw new TypeError("An amount is too large to save.");}
+	if (!Number.isSafeInteger(cents)) {
+		throw new TypeError("An amount is too large to save.");
+	}
 
 	return cents || 0;
 };
@@ -46,10 +50,11 @@ export const toOrderRecord = (
 	taxCents: toCents(state.taxAmount),
 	venmoUsername: normalizeVenmoUsername(state.venmoUsername),
 	fees: [...state.fees.values()].map((charge) => toCharge(charge)),
-	items: [...state.lineItems.values()].map((item) => ({
-		...toCharge(item),
-		addons: [...item.subitems.values()].map((charge) => toCharge(charge))
-	})),
+	items: [...state.lineItems.values()].map((item) =>
+		Object.assign(toCharge(item), {
+			addons: [...item.subitems.values()].map((charge) => toCharge(charge))
+		})
+	),
 	createdAt,
 	updatedAt: new Date().toISOString()
 });

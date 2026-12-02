@@ -1,3 +1,4 @@
+// oxlint-disable node/no-top-level-await -- This is a standalone CLI script.
 import { mkdir, writeFile } from "node:fs/promises";
 
 import { toLexiconJson } from "airspace/lexicon";

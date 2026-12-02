@@ -6,7 +6,7 @@ import type { MainStore, MainStoreInstance } from "./main-store";
 
 export const MainStoreContext = createContext<MainStoreInstance | null>(null);
 
-const useMainStoreInstance = (): MainStoreInstance => {
+export const useMainStoreInstance = (): MainStoreInstance => {
 	const store = use(MainStoreContext);
 
 	if (!store) {

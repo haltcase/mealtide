@@ -4,9 +4,9 @@ import { FirefoxShareModal } from "@/components/firefox-share-modal";
 
 import { toast } from "./toasts";
 
-export const copyUrl = async (): Promise<void> => {
+export const copyUrl = async (url = document.location.toString()): Promise<void> => {
 	try {
-		await navigator.clipboard.writeText(document.location.toString());
+		await navigator.clipboard.writeText(url);
 
 		toast.success({
 			message: "Copied URL to clipboard"
@@ -18,10 +18,10 @@ export const copyUrl = async (): Promise<void> => {
 	}
 };
 
-export const share = async (): Promise<void> => {
+export const share = async (url = document.location.toString()): Promise<void> => {
 	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 	if (!navigator.share) {
-		await navigator.clipboard.writeText(document.location.toString());
+		await navigator.clipboard.writeText(url);
 
 		toast.error({
 			message: (
@@ -42,7 +42,7 @@ export const share = async (): Promise<void> => {
 	const content = {
 		title: `Lunch order for ${new Date().toLocaleDateString()}`,
 		text: "Visit mealtide to see the details for this order",
-		url: document.location.toString()
+		url
 	};
 
 	try {
