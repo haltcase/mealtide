@@ -37,7 +37,7 @@
 		"zustand": "5.1.0"
 	},
 	"devDependencies": {
-		"@haltcase/style": "9.0.0-canary.3",
+		"@haltcase/style": "9.0.0",
 		"@tailwindcss/vite": "4.3.5",
 		"@types/node": "26",
 		"@types/react": "19.3.0",

@@ -15,29 +15,7 @@ export default defineConfig({
 	lint: createOxlintConfig({
 		ignorePatterns: ["src/routeTree.gen.ts"],
 		node: true,
-		tanstackStart: true,
-		rules: {
-			"eslint/func-style": [
-				"error",
-				"expression",
-				{
-					allowArrowFunctions: true
-				}
-			],
-			"eslint/no-use-before-define": [
-				"error",
-				{
-					functions: false
-				}
-			],
-			"react/function-component-definition": [
-				"error",
-				{
-					namedComponents: "arrow-function",
-					unnamedComponents: "arrow-function"
-				}
-			]
-		}
+		tanstackStart: true
 	}),
 	server: {
 		port: 3000
