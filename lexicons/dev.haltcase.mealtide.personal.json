@@ -1,0 +1,12 @@
+{
+	"lexicon": 1,
+	"id": "dev.haltcase.mealtide.personal",
+	"defs": {
+		"main": {
+			"type": "space",
+			"key": "literal:self",
+			"collections": ["dev.haltcase.mealtide.order", "dev.haltcase.mealtide.settings"],
+			"title": "Mealtide saved orders and settings"
+		}
+	}
+}

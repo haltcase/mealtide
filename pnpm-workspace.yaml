@@ -1,6 +1,7 @@
 allowBuilds:
   "@swc/core": false
   esbuild: false
+  core-js: false
 
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.6.0

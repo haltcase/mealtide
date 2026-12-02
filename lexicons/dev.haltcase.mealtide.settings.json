@@ -1,0 +1,20 @@
+{
+	"lexicon": 1,
+	"id": "dev.haltcase.mealtide.settings",
+	"defs": {
+		"main": {
+			"type": "record",
+			"key": "literal:self",
+			"record": {
+				"type": "object",
+				"properties": {
+					"defaultVenmoUsername": {
+						"type": "string",
+						"maxGraphemes": 1000,
+						"maxLength": 10000
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,137 @@
+{
+	"lexicon": 1,
+	"id": "dev.haltcase.mealtide.order",
+	"defs": {
+		"main": {
+			"type": "record",
+			"key": "tid",
+			"record": {
+				"type": "object",
+				"required": ["title", "currency", "taxCents", "fees", "items", "createdAt", "updatedAt"],
+				"properties": {
+					"title": {
+						"type": "string",
+						"maxGraphemes": 1000,
+						"maxLength": 10000
+					},
+					"currency": {
+						"type": "string",
+						"enum": ["USD"]
+					},
+					"taxCents": {
+						"type": "integer"
+					},
+					"fees": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "dev.haltcase.mealtide.order#fees"
+						},
+						"maxLength": 100
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "ref",
+							"ref": "dev.haltcase.mealtide.order#items"
+						},
+						"maxLength": 100
+					},
+					"venmoUsername": {
+						"type": "string",
+						"maxGraphemes": 1000,
+						"maxLength": 10000
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "datetime"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "datetime"
+					}
+				}
+			}
+		},
+		"fees": {
+			"type": "object",
+			"required": ["name", "description"],
+			"properties": {
+				"name": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"description": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"notes": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"amountCents": {
+					"type": "integer"
+				}
+			}
+		},
+		"items": {
+			"type": "object",
+			"required": ["name", "description", "addons"],
+			"properties": {
+				"name": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"description": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"notes": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"amountCents": {
+					"type": "integer"
+				},
+				"addons": {
+					"type": "array",
+					"items": {
+						"type": "ref",
+						"ref": "dev.haltcase.mealtide.order#addons"
+					},
+					"maxLength": 100
+				}
+			}
+		},
+		"addons": {
+			"type": "object",
+			"required": ["name", "description"],
+			"properties": {
+				"name": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"description": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"notes": {
+					"type": "string",
+					"maxGraphemes": 1000,
+					"maxLength": 10000
+				},
+				"amountCents": {
+					"type": "integer"
+				}
+			}
+		}
+	}
+}
