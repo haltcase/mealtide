@@ -7,6 +7,9 @@ export const isItemValid = (item: Pick<Item, "name" | "amount">): boolean =>
 export const capitalize = (text: string): string =>
 	text === "" ? text : `${text[0]?.toLocaleUpperCase() ?? ""}${text.slice(1)}`;
 
+export const errorMessage = (error: unknown): string =>
+	error instanceof Error ? error.message : "Something went wrong. Try again.";
+
 export const getItemTypeDisplayName = (item: Item): string =>
 	({
 		LineItem: "item",

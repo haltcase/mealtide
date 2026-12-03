@@ -1,11 +1,11 @@
 import { Alert, Button, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 
-import { errorMessage } from "@/atproto/account";
 import type { Account } from "@/atproto/account";
-import { oauthAvailability } from "@/atproto/oauth-config";
+import { oauthAvailability } from "@/atproto/oauth-origin";
 import { normalizeVenmoUsername } from "@/atproto/order-record";
 import type { AccountSession } from "@/atproto/use-account";
+import { errorMessage } from "@/utilities/helpers";
 
 interface AccountPanelProps {
 	session: AccountSession;
@@ -174,13 +174,15 @@ export const OrderAccount = ({
 					</Button>
 				</>
 			)}
-			{!session.loading &&
-				!session.account &&
+			{!session.account &&
 				(connecting ? (
 					<form
 						onSubmit={(event) => {
 							event.preventDefault();
-							void session.signIn(handle, signInState());
+
+							if (!session.loading && !session.busy) {
+								void session.signIn(handle, signInState());
+							}
 						}}>
 						<Stack gap="sm">
 							<TextInput
@@ -193,7 +195,7 @@ export const OrderAccount = ({
 								value={handle}
 								onChange={(event) => setHandle(event.currentTarget.value)}
 							/>
-							<Button type="submit" loading={session.busy}>
+							<Button type="submit" loading={session.busy} disabled={session.loading}>
 								Continue
 							</Button>
 						</Stack>

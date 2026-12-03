@@ -1,17 +1,33 @@
 import { Alert, Button, Drawer, Loader } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 
 import { useAccount } from "@/atproto/use-account";
 import { AppContainer } from "@/components/app-container";
 import { Header } from "@/components/header/header";
 import { OrderAccount } from "@/components/order-account";
-import { OrderSaveActions, SavedOrderEditor } from "@/components/saved-order-editor";
-import { SharedOrder } from "@/components/shared-order";
 import { MainStoreProvider } from "@/providers/main-store-provider";
 import { querySaveDataKey } from "@/stores/sync-with-url";
 import { OrderForm } from "@/views/order-form";
+
+const OrderSaveActions = lazy(async () => {
+	const editor = await import("@/components/saved-order-editor");
+
+	return { default: editor.OrderSaveActions };
+});
+
+const SavedOrderEditor = lazy(async () => {
+	const editor = await import("@/components/saved-order-editor");
+
+	return { default: editor.SavedOrderEditor };
+});
+
+const SharedOrder = lazy(async () => {
+	const order = await import("@/components/shared-order");
+
+	return { default: order.SharedOrder };
+});
 
 const validateSearch = (search: Record<string, unknown>) => ({
 	save: typeof search[querySaveDataKey] === "string" ? search[querySaveDataKey] : undefined,
@@ -86,20 +102,23 @@ function Home(): React.JSX.Element {
 				<Header showToolbar={false} menuOpen={menuOpen} onMenuOpen={openMenu} />
 				{menu}
 				<main className="space-y-8 px-4 pt-24 pb-20 sm:pt-28">
-					{account &&
-						(draft ? (
-							<SharedOrder key={`${account.did}/${draft}`} account={account} uri={draft} />
-						) : (
-							order && (
-								<SavedOrderEditor
-									key={`${account.did}/${order}`}
-									account={account}
-									orderKey={order}
-									onSaved={onSaved}
-									onDeleted={onDeleted}
-								/>
-							)
-						))}
+					{account && (
+						<Suspense fallback={<Loader aria-label="Loading order" />}>
+							{draft ? (
+								<SharedOrder key={`${account.did}/${draft}`} account={account} uri={draft} />
+							) : (
+								order && (
+									<SavedOrderEditor
+										key={`${account.did}/${order}`}
+										account={account}
+										orderKey={order}
+										onSaved={onSaved}
+										onDeleted={onDeleted}
+									/>
+								)
+							)}
+						</Suspense>
+					)}
 					{!account &&
 						(session.loading ? (
 							<Loader aria-label="Restoring account" />
@@ -120,7 +139,9 @@ function Home(): React.JSX.Element {
 				{menu}
 				<main className="space-y-8 px-4 pt-24 pb-20 sm:pt-40">
 					{session.account && (
-						<OrderSaveActions account={session.account} onSaved={onSaved} onDeleted={onDeleted} />
+						<Suspense fallback={<Loader size="xs" aria-label="Loading save options" />}>
+							<OrderSaveActions account={session.account} onSaved={onSaved} onDeleted={onDeleted} />
+						</Suspense>
 					)}
 					<OrderForm />
 				</main>

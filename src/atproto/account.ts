@@ -2,7 +2,8 @@ import type { BrowserOAuthClient, OAuthSession } from "@atproto/oauth-client-bro
 import { createAirspace } from "airspace";
 
 import { personal } from "./lexicons";
-import { appOrigin, metadataUrl, oauthAvailability, oauthOptions } from "./oauth-config";
+import { oauthOptions } from "./oauth-config";
+import { appOrigin, metadataUrl, oauthAvailability } from "./oauth-origin";
 
 const createOAuth = async (origin: string): Promise<BrowserOAuthClient> => {
 	if (metadataUrl && origin === appOrigin) {
@@ -74,6 +75,3 @@ export const openAccount = (session: OAuthSession): Account => {
 
 	return { did: session.did, session, personal: space, ensurePersonal };
 };
-
-export const errorMessage = (error: unknown): string =>
-	error instanceof Error ? error.message : "Something went wrong. Try again.";

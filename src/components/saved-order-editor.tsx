@@ -1,7 +1,6 @@
 import { Alert, Button, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
-import { errorMessage } from "@/atproto/account";
 import type { Account } from "@/atproto/account";
 import { fromOrderRecord, toOrderRecord } from "@/atproto/order-record";
 import { draftRecordUri, organizerDraft, resolveInvitee } from "@/atproto/shared-draft";
@@ -10,6 +9,7 @@ import { MainStoreProvider } from "@/providers/main-store-provider";
 import { defaultInitialState } from "@/stores/main-store";
 import type { MainStoreState } from "@/stores/main-store";
 import { useMainStoreInstance } from "@/stores/main-store-hooks";
+import { errorMessage } from "@/utilities/helpers";
 import { copyUrl } from "@/utilities/sharing";
 import { OrderForm } from "@/views/order-form";
 

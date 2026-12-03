@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vite-plus/test";
 
-import { appOrigin, oauthAvailability } from "./oauth-config";
+import { appOrigin, oauthAvailability } from "./oauth-origin";
 
 test("allows loopback OAuth and the configured HTTPS origin", () => {
 	expect(oauthAvailability("http://127.0.0.1:3000", true)).toBeUndefined();
@@ -24,8 +24,8 @@ test("lists the private HTTPS callback in separately hosted client metadata", as
 	vi.resetModules();
 
 	try {
-		const { oauthAvailability: availability, publishedOAuthMetadata } =
-			await import("./oauth-config");
+		const { oauthAvailability: availability } = await import("./oauth-origin");
+		const { publishedOAuthMetadata } = await import("./oauth-config");
 
 		expect(availability("https://workstation.tailnet.ts.net", true)).toBeUndefined();
 

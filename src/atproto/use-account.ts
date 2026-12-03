@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-import { errorMessage, getOAuth, openAccount } from "./account";
+import { errorMessage } from "@/utilities/helpers";
+
 import type { Account } from "./account";
-import { oauthAvailability } from "./oauth-config";
+import { oauthAvailability } from "./oauth-origin";
 
 const sessionKey = "mealtide:atmosphere-session";
 
@@ -27,9 +28,11 @@ const rememberSession = (connected: boolean): void => {
 };
 
 const restoreSession = async () => {
+	const { getOAuth, openAccount } = await import("./account");
 	const oauth = await getOAuth();
+	const result = await oauth.init();
 
-	return oauth.init();
+	return result && { account: openAccount(result.session), state: result.state };
 };
 
 let initialSession: ReturnType<typeof restoreSession> | undefined;
@@ -82,10 +85,10 @@ export const useAccount = (
 					rememberSession(Boolean(result));
 
 					if (result) {
-						setAccount(openAccount(result.session));
+						setAccount(result.account);
 
 						if (result.state) {
-							initialSession = Promise.resolve({ session: result.session });
+							initialSession = Promise.resolve({ account: result.account, state: undefined });
 							restoreLocation(result.state);
 						}
 					}
@@ -120,6 +123,7 @@ export const useAccount = (
 		setError("");
 
 		try {
+			const { getOAuth } = await import("./account");
 			const client = await getOAuth();
 
 			await client.signInRedirect(handle.trim().replace(/^@/, ""), { state });
@@ -138,6 +142,7 @@ export const useAccount = (
 		setError("");
 
 		try {
+			const { getOAuth } = await import("./account");
 			const client = await getOAuth();
 
 			await client.revoke(account.did);
