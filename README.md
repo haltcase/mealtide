@@ -37,3 +37,25 @@ private orders and set a default Venmo username for new private orders.
 Saves within one editor are serialized. If the organizer saves from two devices, the last completed
 write wins. A guest snapshot contains the order as it appeared when the link was copied. Removing a
 member stops new access and outstanding Space credentials can remain usable until they expire.
+
+### Test sign-in on another device
+
+Open the header menu and choose **Connect to Atmosphere**. The guest editor and menu also work on
+plain HTTP LAN and Tailscale addresses. OAuth in the browser requires a trusted HTTPS origin, with
+an exception for local loopback, and an OAuth client metadata document that the provider can fetch.
+
+Use a public HTTPS preview, or keep the app on your tailnet and host just its metadata publicly:
+
+1. With [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve), serve the Vite
+   dev server at your device's HTTPS MagicDNS name. For the dev process, set
+   `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` to that specific hostname and `VITE_MEALTIDE_ORIGIN` to
+   its HTTPS origin. Restart with `vp run dev --host`.
+2. For a private preview, also set `VITE_MEALTIDE_OAUTH_METADATA_URL` to a separate public HTTPS URL
+   where you can host JSON. Copy the JSON from the restarted dev server's
+   `/oauth-client-metadata.json` endpoint to that URL and serve it with
+   `Content-Type: application/json` and `Access-Control-Allow-Origin: *`. The document uses the
+   public URL as its client ID and the private HTTPS Mealtide URL as its callback. Open Mealtide at
+   that callback origin from the test device. For a public HTTPS preview that serves its own
+   metadata, leave `VITE_MEALTIDE_OAUTH_METADATA_URL` unset.
+
+The account's provider must also be able to discover the published Mealtide Lexicons.

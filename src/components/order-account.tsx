@@ -1,8 +1,9 @@
-import { Alert, Button, Group, Loader, Paper, Stack, Text, TextInput } from "@mantine/core";
-import { useEffect, useState } from "react";
+import { Alert, Button, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
+import { useCallback, useEffect, useState } from "react";
 
 import { errorMessage } from "@/atproto/account";
 import type { Account } from "@/atproto/account";
+import { oauthAvailability } from "@/atproto/oauth-config";
 import { normalizeVenmoUsername } from "@/atproto/order-record";
 import type { AccountSession } from "@/atproto/use-account";
 
@@ -136,57 +137,76 @@ export const OrderAccount = ({
 	refresh
 }: AccountPanelProps): React.JSX.Element => {
 	const [handle, setHandle] = useState("");
+	const [connecting, setConnecting] = useState(false);
+	const [unavailable, setUnavailable] = useState<string>();
+
+	const handleRef = useCallback((input: HTMLInputElement | null) => {
+		input?.focus();
+	}, []);
+
+	const handleConnect = () => {
+		const message = oauthAvailability(globalThis.location.origin, globalThis.isSecureContext);
+
+		setUnavailable(message);
+		setConnecting(!message);
+	};
 
 	return (
-		<Paper withBorder p="md">
-			<Stack gap="sm">
-				{session.loading && <Loader size="xs" aria-label="Restoring account" />}
-				{session.account && (
-					<>
-						<Group justify="end">
-							<Button
-								variant="subtle"
-								size="xs"
-								loading={session.busy}
-								onClick={() => session.signOut()}>
-								Sign out
-							</Button>
-						</Group>
-						<SavedOrders
-							key={session.account.did}
-							account={session.account}
-							onOpen={onOpen}
-							refresh={refresh}
-						/>
-					</>
-				)}
-				{!session.loading && !session.account && (
+		<Stack gap="md">
+			<Title order={2} size="h4">
+				Account
+			</Title>
+			{session.loading && <Loader size="xs" aria-label="Restoring account" />}
+			{session.account && (
+				<>
+					<SavedOrders
+						key={session.account.did}
+						account={session.account}
+						onOpen={onOpen}
+						refresh={refresh}
+					/>
+					<Button
+						variant="subtle"
+						size="sm"
+						loading={session.busy}
+						onClick={() => session.signOut()}>
+						Sign out
+					</Button>
+				</>
+			)}
+			{!session.loading &&
+				!session.account &&
+				(connecting ? (
 					<form
 						onSubmit={(event) => {
 							event.preventDefault();
 							void session.signIn(handle, signInState());
 						}}>
-						<Group align="end" gap="xs">
+						<Stack gap="sm">
 							<TextInput
-								className="grow"
-								label="AT Protocol handle"
+								ref={handleRef}
+								label="Atmosphere handle"
 								placeholder="you.bsky.social"
 								required
+								autoCapitalize="none"
+								autoCorrect="off"
 								value={handle}
 								onChange={(event) => setHandle(event.currentTarget.value)}
 							/>
 							<Button type="submit" loading={session.busy}>
-								Sign in
+								Continue
 							</Button>
-						</Group>
+						</Stack>
 					</form>
-				)}
-				{session.error && (
-					<Alert color="red" role="alert">
-						{session.error}
-					</Alert>
-				)}
-			</Stack>
-		</Paper>
+				) : (
+					<Button onClick={handleConnect}>Connect to Atmosphere</Button>
+				))}
+			{unavailable && <Alert>{unavailable}</Alert>}
+			{session.error && (
+				<Alert color="red" role="alert">
+					{session.error}
+				</Alert>
+			)}
+		</Stack>
 	);
 };

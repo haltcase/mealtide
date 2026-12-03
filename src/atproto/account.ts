@@ -1,21 +1,46 @@
+import type { BrowserOAuthClient, OAuthSession } from "@atproto/oauth-client-browser";
 import { createAirspace } from "airspace";
-import { createBrowserOAuth } from "airspace/oauth/browser";
-import type { BrowserOAuthResult } from "airspace/oauth/browser";
 
 import { personal } from "./lexicons";
-import { appOrigin, oauthOptions } from "./oauth-config";
+import { appOrigin, metadataUrl, oauthAvailability, oauthOptions } from "./oauth-config";
 
-let oauth: ReturnType<typeof createBrowserOAuth> | undefined;
+const createOAuth = async (origin: string): Promise<BrowserOAuthClient> => {
+	if (metadataUrl && origin === appOrigin) {
+		const { BrowserOAuthClient } = await import("@atproto/oauth-client-browser");
 
-export const getOAuth = async (): ReturnType<typeof createBrowserOAuth> => {
-	const { origin, hostname } = globalThis.location;
+		const client = await BrowserOAuthClient.load({
+			clientId: metadataUrl,
+			handleResolver: "https://bsky.social",
+			responseMode: "fragment"
+		});
 
-	if (hostname !== "127.0.0.1" && origin !== appOrigin) {
-		throw new Error("Sign-in is available on the configured Mealtide domain or on 127.0.0.1.");
+		if (!client.findRedirectUrl()) {
+			throw new Error(
+				"The published OAuth metadata must list this Mealtide address as a redirect URI."
+			);
+		}
+
+		return client;
+	}
+
+	const { createBrowserOAuth } = await import("airspace/oauth/browser");
+	const oauth = await createBrowserOAuth({ ...oauthOptions(origin), responseMode: "fragment" });
+
+	return oauth.client;
+};
+
+let oauth: Promise<BrowserOAuthClient> | undefined;
+
+export const getOAuth = async (): Promise<BrowserOAuthClient> => {
+	const { origin } = globalThis.location;
+	const unavailable = oauthAvailability(origin, globalThis.isSecureContext);
+
+	if (unavailable) {
+		throw new Error(unavailable);
 	}
 
 	try {
-		return await (oauth ??= createBrowserOAuth(oauthOptions(origin)));
+		return await (oauth ??= createOAuth(origin));
 	} catch (error) {
 		oauth = undefined;
 
@@ -23,18 +48,18 @@ export const getOAuth = async (): ReturnType<typeof createBrowserOAuth> => {
 	}
 };
 
-const personalClient = ({ did, session }: BrowserOAuthResult) =>
-	createAirspace({ identity: { did }, session, spaces: { personal } }).personal;
+const personalClient = (session: OAuthSession) =>
+	createAirspace({ identity: { did: session.did }, session, spaces: { personal } }).personal;
 
 export interface Account {
-	did: BrowserOAuthResult["did"];
-	session: BrowserOAuthResult["session"];
+	did: `did:${string}:${string}`;
+	session: OAuthSession;
 	personal: ReturnType<typeof personalClient>;
 	ensurePersonal: () => Promise<void>;
 }
 
-export const openAccount = (result: BrowserOAuthResult): Account => {
-	const space = personalClient(result);
+export const openAccount = (session: OAuthSession): Account => {
+	const space = personalClient(session);
 	let ready: ReturnType<typeof space.manage.ensure> | undefined;
 
 	const ensurePersonal = async (): Promise<void> => {
@@ -47,7 +72,7 @@ export const openAccount = (result: BrowserOAuthResult): Account => {
 		}
 	};
 
-	return { did: result.did, session: result.session, personal: space, ensurePersonal };
+	return { did: session.did, session, personal: space, ensurePersonal };
 };
 
 export const errorMessage = (error: unknown): string =>

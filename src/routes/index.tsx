@@ -1,4 +1,5 @@
-import { Alert, Loader } from "@mantine/core";
+import { Alert, Button, Drawer, Loader } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
@@ -28,6 +29,7 @@ function Home(): React.JSX.Element {
 	const { save, order, draft } = Route.useSearch();
 	const navigate = useNavigate({ from: "/" });
 	const [refresh, setRefresh] = useState(0);
+	const [menuOpen, { open: openMenu, close: closeMenu }] = useDisclosure(false);
 
 	const restoreLocation = useCallback(
 		(state: string) => {
@@ -45,9 +47,10 @@ function Home(): React.JSX.Element {
 		[navigate]
 	);
 
-	const session = useAccount(restoreLocation);
+	const session = useAccount(restoreLocation, openMenu, Boolean(order || draft));
 
 	const openOrder = (rkey: string) => {
+		closeMenu();
 		void navigate({ search: { save: undefined, draft: undefined, order: rkey } });
 	};
 
@@ -64,13 +67,15 @@ function Home(): React.JSX.Element {
 		void navigate({ search: { save: undefined, order: undefined, draft: undefined } });
 	};
 
-	const panel = (
-		<OrderAccount
-			session={session}
-			refresh={refresh}
-			onOpen={openOrder}
-			signInState={() => globalThis.location.search}
-		/>
+	const menu = (
+		<Drawer opened={menuOpen} onClose={closeMenu} position="right" size="sm" title="Menu">
+			<OrderAccount
+				session={session}
+				refresh={refresh}
+				onOpen={openOrder}
+				signInState={() => globalThis.location.search}
+			/>
+		</Drawer>
 	);
 
 	if (order || draft) {
@@ -78,9 +83,9 @@ function Home(): React.JSX.Element {
 
 		return (
 			<AppContainer className="pb-40">
-				<Header showToolbar={false} />
+				<Header showToolbar={false} menuOpen={menuOpen} onMenuOpen={openMenu} />
+				{menu}
 				<main className="space-y-8 px-4 pt-24 pb-20 sm:pt-28">
-					{panel}
 					{account &&
 						(draft ? (
 							<SharedOrder key={`${account.did}/${draft}`} account={account} uri={draft} />
@@ -99,7 +104,9 @@ function Home(): React.JSX.Element {
 						(session.loading ? (
 							<Loader aria-label="Restoring account" />
 						) : (
-							<Alert>Sign in to open this order.</Alert>
+							<Alert title="This order requires an account">
+								<Button onClick={openMenu}>Open account menu</Button>
+							</Alert>
 						))}
 				</main>
 			</AppContainer>
@@ -109,9 +116,9 @@ function Home(): React.JSX.Element {
 	return (
 		<MainStoreProvider initialSave={save}>
 			<AppContainer className="pb-40">
-				<Header />
+				<Header menuOpen={menuOpen} onMenuOpen={openMenu} />
+				{menu}
 				<main className="space-y-8 px-4 pt-24 pb-20 sm:pt-40">
-					{panel}
 					{session.account && (
 						<OrderSaveActions account={session.account} onSaved={onSaved} onDeleted={onDeleted} />
 					)}
