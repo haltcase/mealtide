@@ -2,6 +2,7 @@ import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { AccountProvider } from "@/providers/account-provider";
 import { Providers } from "@/providers/root-providers";
 
 import globalStyles from "@/globals.css?url";
@@ -15,7 +16,9 @@ const RootDocument = ({ children }: { children: ReactNode }) => (
 		<body>
 			<noscript>You need to enable JavaScript to run this app.</noscript>
 
-			<Providers>{children}</Providers>
+			<Providers>
+				<AccountProvider>{children}</AccountProvider>
+			</Providers>
 			<Scripts />
 		</body>
 	</html>

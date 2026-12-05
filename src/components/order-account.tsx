@@ -1,31 +1,20 @@
-import { Alert, Button, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
-import { useCallback, useEffect, useState } from "react";
+import { Alert, Button, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 import type { Account } from "@/atproto/account";
-import { oauthAvailability } from "@/atproto/oauth-origin";
 import { normalizeVenmoUsername } from "@/atproto/order-record";
-import type { AccountSession } from "@/atproto/use-account";
 import { errorMessage } from "@/utilities/helpers";
 
-interface AccountPanelProps {
-	session: AccountSession;
-	onOpen: (key: string) => void;
-	signInState: () => string;
-	refresh: number;
+interface AccountProps {
+	account: Account;
 }
 
 type Orders = { rkey: string; value: { title: string } }[];
 
-const SavedOrders = ({
-	account,
-	onOpen,
-	refresh
-}: Pick<AccountPanelProps, "onOpen" | "refresh"> & { account: Account }): React.JSX.Element => {
+export const SavedOrders = ({ account }: AccountProps): React.JSX.Element => {
 	const [orders, setOrders] = useState<Orders>();
-	const [username, setUsername] = useState("");
 	const [error, setError] = useState("");
-	const [busy, setBusy] = useState(false);
-	const [notice, setNotice] = useState("");
 
 	useEffect(() => {
 		let active = true;
@@ -34,15 +23,10 @@ const SavedOrders = ({
 			try {
 				await account.ensurePersonal();
 
-				const [saved, settings] = await Promise.all([
-					account.personal.order.list(),
-					account.personal.settings.get()
-				]);
+				const saved = await account.personal.order.list();
 
 				if (active) {
 					setOrders(saved);
-					setUsername(settings?.value.defaultVenmoUsername ?? "");
-					setError("");
 				}
 			} catch (error_) {
 				if (active) {
@@ -56,10 +40,80 @@ const SavedOrders = ({
 		return () => {
 			active = false;
 		};
-		// oxlint-disable-next-line react/exhaustive-effect-dependencies -- Reload after order writes.
-	}, [account, refresh]);
+	}, [account]);
+
+	return (
+		<Stack gap="xs">
+			<Group justify="space-between">
+				<Text fw={600}>Saved orders</Text>
+				<Button
+					renderRoot={(props) => <Link {...props} to="/" search={{ order: "new" }} />}
+					size="xs">
+					New private order
+				</Button>
+			</Group>
+			{orders?.length === 0 && <Text size="sm">No saved orders yet.</Text>}
+			{!orders && !error && <Loader size="xs" aria-label="Loading saved orders" />}
+			{orders && orders.length > 0 && (
+				<ul className="m-0 list-none space-y-1 p-0">
+					{orders.map(({ rkey, value }) => (
+						<li key={rkey}>
+							<Button
+								renderRoot={(props) => <Link {...props} to="/" search={{ order: rkey }} />}
+								variant="subtle"
+								size="compact-sm">
+								{value.title || "Untitled order"}
+							</Button>
+						</li>
+					))}
+				</ul>
+			)}
+			{error && (
+				<Alert color="red" role="alert">
+					{error}
+				</Alert>
+			)}
+		</Stack>
+	);
+};
+
+export const AccountSettings = ({ account }: AccountProps): React.JSX.Element => {
+	const [username, setUsername] = useState<string>();
+	const [error, setError] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [notice, setNotice] = useState("");
+
+	useEffect(() => {
+		let active = true;
+
+		const load = async () => {
+			try {
+				await account.ensurePersonal();
+
+				const settings = await account.personal.settings.get();
+
+				if (active) {
+					setUsername(settings?.value.defaultVenmoUsername ?? "");
+				}
+			} catch (error_) {
+				if (active) {
+					setError(errorMessage(error_));
+				}
+			}
+		};
+
+		void load();
+
+		return () => {
+			active = false;
+		};
+	}, [account]);
 
 	const saveSettings = async () => {
+		if (username === undefined || busy) {
+			return;
+		}
+
 		setBusy(true);
 		setError("");
 		setNotice("");
@@ -79,25 +133,6 @@ const SavedOrders = ({
 
 	return (
 		<Stack gap="xs">
-			<Group justify="space-between">
-				<Text fw={600}>Saved orders</Text>
-				<Button size="xs" disabled={!orders} onClick={() => onOpen("new")}>
-					New private order
-				</Button>
-			</Group>
-			{orders?.length === 0 && <Text size="sm">No saved orders yet.</Text>}
-			{!orders && !error && <Loader size="xs" aria-label="Loading saved orders" />}
-			{orders && orders.length > 0 && (
-				<ul className="max-h-44 list-none overflow-y-auto p-0">
-					{orders.map(({ rkey, value }) => (
-						<li key={rkey}>
-							<Button variant="subtle" size="compact-sm" onClick={() => onOpen(rkey)}>
-								{value.title || "Untitled order"}
-							</Button>
-						</li>
-					))}
-				</ul>
-			)}
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();
@@ -107,15 +142,18 @@ const SavedOrders = ({
 					<TextInput
 						className="grow"
 						label="Default Venmo username"
-						value={username}
-						disabled={!orders || busy}
+						value={username ?? ""}
+						disabled={username === undefined || busy}
 						onChange={(event) => setUsername(event.currentTarget.value)}
 					/>
-					<Button type="submit" variant="light" loading={busy} disabled={!orders}>
+					<Button type="submit" variant="light" loading={busy} disabled={username === undefined}>
 						Save preference
 					</Button>
 				</Group>
 			</form>
+			{username === undefined && !error && (
+				<Loader size="xs" aria-label="Loading payment preference" />
+			)}
 			{notice && (
 				<Text size="sm" component="output">
 					{notice}
@@ -124,89 +162,6 @@ const SavedOrders = ({
 			{error && (
 				<Alert color="red" role="alert">
 					{error}
-				</Alert>
-			)}
-		</Stack>
-	);
-};
-
-export const OrderAccount = ({
-	session,
-	onOpen,
-	signInState,
-	refresh
-}: AccountPanelProps): React.JSX.Element => {
-	const [handle, setHandle] = useState("");
-	const [connecting, setConnecting] = useState(false);
-	const [unavailable, setUnavailable] = useState<string>();
-
-	const handleRef = useCallback((input: HTMLInputElement | null) => {
-		input?.focus();
-	}, []);
-
-	const handleConnect = () => {
-		const message = oauthAvailability(globalThis.location.origin, globalThis.isSecureContext);
-
-		setUnavailable(message);
-		setConnecting(!message);
-	};
-
-	return (
-		<Stack gap="md">
-			<Title order={2} size="h4">
-				Account
-			</Title>
-			{session.loading && <Loader size="xs" aria-label="Restoring account" />}
-			{session.account && (
-				<>
-					<SavedOrders
-						key={session.account.did}
-						account={session.account}
-						onOpen={onOpen}
-						refresh={refresh}
-					/>
-					<Button
-						variant="subtle"
-						size="sm"
-						loading={session.busy}
-						onClick={() => session.signOut()}>
-						Sign out
-					</Button>
-				</>
-			)}
-			{!session.account &&
-				(connecting ? (
-					<form
-						onSubmit={(event) => {
-							event.preventDefault();
-
-							if (!session.loading && !session.busy) {
-								void session.signIn(handle, signInState());
-							}
-						}}>
-						<Stack gap="sm">
-							<TextInput
-								ref={handleRef}
-								label="Atmosphere handle"
-								placeholder="you.bsky.social"
-								required
-								autoCapitalize="none"
-								autoCorrect="off"
-								value={handle}
-								onChange={(event) => setHandle(event.currentTarget.value)}
-							/>
-							<Button type="submit" loading={session.busy} disabled={session.loading}>
-								Continue
-							</Button>
-						</Stack>
-					</form>
-				) : (
-					<Button onClick={handleConnect}>Connect to Atmosphere</Button>
-				))}
-			{unavailable && <Alert>{unavailable}</Alert>}
-			{session.error && (
-				<Alert color="red" role="alert">
-					{session.error}
 				</Alert>
 			)}
 		</Stack>

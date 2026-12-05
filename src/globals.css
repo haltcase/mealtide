@@ -26,6 +26,10 @@
 }
 
 @layer mantine {
+	.mantine-Modal-title {
+		font-weight: 700;
+	}
+
 	.mantine-InputWrapper-label,
 	.mantine-InputWrapper-description {
 		font-size: inherit;

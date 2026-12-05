@@ -1,5 +1,6 @@
 import { Alert, Button, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import type { Account } from "@/atproto/account";
 import { fromOrderRecord, toOrderRecord } from "@/atproto/order-record";
@@ -18,6 +19,8 @@ interface OrderActionsProps {
 	orderKey?: string;
 	createdAt?: string;
 	initiallyShared?: boolean;
+	privateOrder?: boolean;
+	children: (toolbar: ReactNode, actions: ReactNode) => ReactNode;
 	onSaved: (rkey: string) => void;
 	onDeleted: () => void;
 }
@@ -27,9 +30,11 @@ export const OrderSaveActions = ({
 	orderKey,
 	createdAt,
 	initiallyShared = false,
+	privateOrder = false,
+	children,
 	onSaved,
 	onDeleted
-}: OrderActionsProps): React.JSX.Element => {
+}: OrderActionsProps): ReactNode => {
 	const store = useMainStoreInstance();
 	const runningRef = useRef(false);
 	const [busy, setBusy] = useState(false);
@@ -143,13 +148,10 @@ export const OrderSaveActions = ({
 		});
 	};
 
-	return (
+	const actions = Boolean(orderKey || notice || error) && (
 		<Stack gap="xs">
-			<Group>
-				<Button loading={busy} onClick={save}>
-					{orderKey ? "Save changes" : "Save to my orders"}
-				</Button>
-				{orderKey && (
+			{orderKey && (
+				<Group>
 					<Button
 						color="red"
 						variant="subtle"
@@ -157,8 +159,8 @@ export const OrderSaveActions = ({
 						onClick={() => setConfirmDelete(true)}>
 						Delete order
 					</Button>
-				)}
-			</Group>
+				</Group>
+			)}
 			{orderKey && (
 				<Group align="end" gap="xs">
 					<TextInput
@@ -211,6 +213,8 @@ export const OrderSaveActions = ({
 			)}
 		</Stack>
 	);
+
+	return children(<Toolbar privateOrder={privateOrder} onSave={save} saving={busy} />, actions);
 };
 
 type OrderEditorProps = Pick<OrderActionsProps, "account" | "onSaved" | "onDeleted"> & {
@@ -296,16 +300,22 @@ export const SavedOrderEditor = ({
 
 	return (
 		<MainStoreProvider initialState={order.initialState} syncUrl={false}>
-			<Toolbar privateOrder />
 			<OrderSaveActions
+				privateOrder
 				account={account}
 				createdAt={order.createdAt}
 				initiallyShared={order.shared}
 				orderKey={orderKey === "new" ? undefined : orderKey}
 				onSaved={onSaved}
-				onDeleted={onDeleted}
-			/>
-			<OrderForm />
+				onDeleted={onDeleted}>
+				{(toolbar, actions) => (
+					<>
+						{toolbar}
+						{actions}
+						<OrderForm />
+					</>
+				)}
+			</OrderSaveActions>
 		</MainStoreProvider>
 	);
 };

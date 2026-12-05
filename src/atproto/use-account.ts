@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { errorMessage } from "@/utilities/helpers";
+import { toast } from "@/utilities/toasts";
 
 import type { Account } from "./account";
 import { oauthAvailability } from "./oauth-origin";
@@ -42,13 +43,13 @@ export interface AccountSession {
 	loading: boolean;
 	busy: boolean;
 	error: string;
-	signIn: (handle: string, state?: string) => Promise<void>;
+	signIn: (identifier: string, state?: string) => Promise<void>;
 	signOut: () => Promise<void>;
 }
 
-export const useAccount = (
+export const useAccountSession = (
 	restoreLocation: (state: string) => void,
-	openAccountMenu: () => void,
+	openSignIn: () => void,
 	restoreExisting: boolean
 ): AccountSession => {
 	const [account, setAccount] = useState<Account>();
@@ -101,7 +102,7 @@ export const useAccount = (
 					setError(errorMessage(error_));
 
 					if (returning) {
-						openAccountMenu();
+						openSignIn();
 					}
 				}
 			} finally {
@@ -116,9 +117,9 @@ export const useAccount = (
 		return () => {
 			active = false;
 		};
-	}, [openAccountMenu, restoreExisting, restoreLocation]);
+	}, [openSignIn, restoreExisting, restoreLocation]);
 
-	const signIn = async (handle: string, state?: string) => {
+	const signIn = useCallback(async (identifier: string, state?: string) => {
 		setBusy(true);
 		setError("");
 
@@ -126,14 +127,14 @@ export const useAccount = (
 			const { getOAuth } = await import("./account");
 			const client = await getOAuth();
 
-			await client.signInRedirect(handle.trim().replace(/^@/, ""), { state });
+			await client.signInRedirect(identifier, { state });
 		} catch (error_) {
 			setError(errorMessage(error_));
 			setBusy(false);
 		}
-	};
+	}, []);
 
-	const signOut = async () => {
+	const signOut = useCallback(async () => {
 		if (!account) {
 			return;
 		}
@@ -150,11 +151,31 @@ export const useAccount = (
 			initialSession = undefined;
 			setAccount(undefined);
 		} catch (error_) {
-			setError(errorMessage(error_));
+			toast.error({ title: "Could not sign out", message: errorMessage(error_) });
 		} finally {
 			setBusy(false);
 		}
-	};
+	}, [account]);
 
-	return { account, loading, busy, error, signIn, signOut };
+	return useMemo(
+		() => ({ account, loading, busy, error, signIn, signOut }),
+		[account, loading, busy, error, signIn, signOut]
+	);
+};
+
+interface AccountContextValue extends AccountSession {
+	signInOpen: boolean;
+	openSignIn: () => void;
+}
+
+export const AccountContext = createContext<AccountContextValue | null>(null);
+
+export const useAccount = (): AccountContextValue => {
+	const context = use(AccountContext);
+
+	if (!context) {
+		throw new Error("AccountProvider is required");
+	}
+
+	return context;
 };

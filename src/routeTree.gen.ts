@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as OauthClientMetadataDotjsonRouteImport } from './routes/oauth-client-metadata[.]json'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OauthClientMetadataDotjsonRoute =
@@ -26,27 +32,31 @@ const OauthClientMetadataDotjsonRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/oauth-client-metadata.json': typeof OauthClientMetadataDotjsonRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/oauth-client-metadata.json': typeof OauthClientMetadataDotjsonRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/oauth-client-metadata.json': typeof OauthClientMetadataDotjsonRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/oauth-client-metadata.json'
+  fullPaths: '/' | '/account' | '/oauth-client-metadata.json'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/oauth-client-metadata.json'
-  id: '__root__' | '/' | '/oauth-client-metadata.json'
+  to: '/' | '/account' | '/oauth-client-metadata.json'
+  id: '__root__' | '/' | '/account' | '/oauth-client-metadata.json'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   OauthClientMetadataDotjsonRoute: typeof OauthClientMetadataDotjsonRoute
 }
 
@@ -57,6 +67,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth-client-metadata.json': {
@@ -71,6 +88,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   OauthClientMetadataDotjsonRoute: OauthClientMetadataDotjsonRoute,
 }
 export const routeTree = rootRouteImport
